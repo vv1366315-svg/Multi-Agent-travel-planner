@@ -1,102 +1,64 @@
-# Multi-Agent-travel-planner
+# Roamly — Trust-Controlled Multi-Agent Travel Planner
 
-# create environment
-conda create -n travel python=3.11 -y
+An AI travel planner that turns a natural-language trip request into a structured travel plan with flight information, hotel suggestions, and a day-by-day itinerary. Built with **FastAPI**, **LangGraph**, **Groq**, **Tavily**, **AviationStack**, and **Neon PostgreSQL**.
 
-# activate
-conda activate trave
+## Architecture
 
-# install requirements
- python -m pip install -r requirements.txt
+- **Flight Agent**: Looks up flight status/route information via AviationStack.
+- **Hotel Agent**: Researches hotel options via Tavily search.
+- **Itinerary Agent**: Generates a practical day-by-day itinerary with Groq (`openai/gpt-oss-120b`).
+- **Final Response Agent**: Formats the complete travel plan.
+- **Persistence**: Saves LangGraph checkpoints per `thread_id` in **Neon PostgreSQL** via `PostgresSaver` and a lazy, serverless-safe `psycopg_pool.ConnectionPool`.
 
+## Project Structure
 
- 
-✈️ Roamly — A Multi-Agent Travel Planner with LangGraph
-An open-source AI travel planner that turns a natural-language trip request into a practical travel plan with flight suggestions, hotel ideas, and a day-by-day itinerary. The project uses a multi-agent workflow built with LangGraph, LangChain, and FastAPI.
-
-Why this project?
-Planning a trip usually means jumping between multiple websites, tools, and spreadsheets. This project brings that flow into one experience by combining:
-
-a flight-search agent,
-a hotel-research agent,
-an itinerary-planning agent, and
-a final response agent,
-all coordinated through a LangGraph workflow.
-
-Features
-✈️ Flight research using AviationStack
-🏨 Hotel suggestions using Tavily search
-🧠 Multi-agent orchestration with LangGraph
-📝 Structured travel itinerary generation
-🌐 FastAPI backend with a simple web interface
-💾 Conversation state persistence using PostgreSQL
-⚡ LLM-powered responses with Groq
-Tech Stack
-Python 3.10+
-FastAPI
-Jinja2 + HTML/CSS/JavaScript frontend
-LangGraph
-LangChain
-Groq LLMs
-PostgreSQL
-Tavily API
-AviationStack API
-Project Structure
+```text
 .
-├── app.py                # FastAPI app entry point
-├── backend.py            # LangGraph travel workflow
-├── requirements.txt      # Python dependencies
-├── static/               # Static frontend assets
-├── templates/            # HTML templates
-└── tools/                # Flight and web search integrations
-Prerequisites
-Before running the project locally, make sure you have:
+├── app.py              # FastAPI entrypoint (detected natively by Vercel)
+├── backend.py          # LangGraph workflow & lazy Neon PostgreSQL checkpointer
+├── requirements.txt    # Python dependencies
+├── .env.example        # Placeholder environment variable template
+├── static/             # CSS and JavaScript assets
+├── templates/          # Jinja2 HTML template
+└── tools/              # Flight (AviationStack) and search (Tavily) tools
+```
 
-Python 3.10 or newer installed
-PostgreSQL running and accessible
-API keys for:
-Groq
-Tavily
-AviationStack
-Environment Variables
-Create a .env file in the project root with the following variables:
+## API Endpoints
 
-DATABASE_URL=postgresql://user:password@localhost:5432/travel_db
-GROQ_API_KEY=your_groq_api_key
-AVIATIONSTACK_API_KEY=your_aviationstack_api_key
-TAVILY_API_KEY=your_tavily_api_key
-DEFAULT_ORIGIN_IATA=DAC
-Installation
-python -m venv .venv
-source .venv/bin/activate   # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-Running the App
-Start the FastAPI server:
+- `GET /` — Web interface
+- `POST /api/travel` — Generate a travel plan (`{"message": "...", "thread_id": optional}`)
+- `GET /health` — Health check
+- `GET /favicon.ico` — Favicon placeholder
 
+## Environment Variables
+
+Copy `.env.example` to `.env` for local development and fill in your real values (never commit `.env` or `.env.local`):
+
+- `GROQ_API_KEY`
+- `TAVILY_API_KEY`
+- `AVIATIONSTACK_API_KEY`
+- `DATABASE_URL` (Neon PostgreSQL **pooled** connection string with `sslmode=require`)
+- `DEFAULT_ORIGIN_DATA` (or `DEFAULT_ORIGIN_IATA`, defaults to `DAC`)
+- `LANGSMITH_TRACING`, `LANGSMITH_ENDPOINT`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` (optional)
+
+## Local Development (Windows PowerShell)
+
+```powershell
+conda create -n travel python=3.11 -y
+conda activate travel
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env with your API keys and Neon DATABASE_URL
 python app.py
-Then open your browser at:
+```
 
-http://127.0.0.1:8000/
-API Endpoints
-GET /health - Health check
-POST /api/travel - Submit a travel request
-Example request:
+Open `http://127.0.0.1:8000/`.
 
-curl -X POST http://127.0.0.1:8000/api/travel \
-  -H "Content-Type: application/json" \
-  -d '{"message":"Plan a 3-day trip to Tokyo with a budget of $1200"}'
-How the Workflow Works
-The user submits a travel request.
-The flight agent gathers flight-related information.
-The hotel agent searches for accommodation suggestions.
-The itinerary agent creates a practical travel plan.
-The final agent formats the result into a polished response.
-Contributing
-Contributions are welcome. If you want to improve the app, add new travel features, or fix issues:
+## Deployment (Vercel + Neon PostgreSQL)
 
-Fork the repository
-Create a feature branch
-Make your changes
-Open a pull request
-Acknowledgments
-This project is built with the help of modern LLM tooling and travel APIs, and it is intended as a practical example of combining LangGraph agents with real-world applications.
+Vercel natively detects `app.py` and `requirements.txt` as a FastAPI application using its Python runtime (default Python 3.12). No `vercel.json`, `api/index.py`, or Dockerfile is required.
+
+1. Create a Neon PostgreSQL database and copy the **pooled** connection string (contains `-pooler` and `sslmode=require`).
+2. Add your environment variables in the Vercel project settings (`GROQ_API_KEY`, `TAVILY_API_KEY`, `AVIATIONSTACK_API_KEY`, `DATABASE_URL`, `DEFAULT_ORIGIN_DATA`, and optional `LANGSMITH_*`).
+3. Confirm the Vercel project **Root Directory** is `.` (repository root).
+4. Deploy with Vercel CLI (`vercel --prod`) or by pushing to GitHub.

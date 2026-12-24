@@ -1,3 +1,4 @@
+import logging
 import os 
 import re 
 import certifi
@@ -6,16 +7,27 @@ import pycountry
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=False)
 
-os.environ["SSL_CERT_FILE"] = certifi.where()
-os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
+logger = logging.getLogger(__name__)
 
-API_KEY = os.getenv("AVIATIONSTACK_API_KEY")
+os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
 
-# Default origin when user says only destination, e.g. "Japan trip"
-# Change this if your default location is not Bangladesh/Dhaka.
-DEFAULT_ORIGIN_IATA = os.getenv("DEFAULT_ORIGIN_IATA", "DAC")
+
+def get_aviationstack_api_key() -> str:
+    return os.getenv("AVIATIONSTACK_API_KEY", "").strip()
+
+
+def get_default_origin_iata() -> str:
+    # Default origin when user says only destination, e.g. "Japan trip".
+    # Supports both DEFAULT_ORIGIN_IATA and DEFAULT_ORIGIN_DATA for compatibility.
+    origin = (
+        os.getenv("DEFAULT_ORIGIN_IATA")
+        or os.getenv("DEFAULT_ORIGIN_DATA")
+        or "DAC"
+    )
+    return origin.strip().upper() or "DAC"
 
 
 BASE_URL = "https://api.aviationstack.com/v1/flights"
@@ -414,7 +426,7 @@ def parse_route(query: str):
 
     if len(mentions) == 1:
         arr_iata = resolve_location_to_iata(mentions[0])
-        return DEFAULT_ORIGIN_IATA, arr_iata
+        return get_default_origin_iata(), arr_iata
 
     return None, None
 
@@ -467,17 +479,17 @@ Arrival:
 
 
 def search_flights(query: str, limit: int = 10):
-    if not API_KEY:
+    api_key = get_aviationstack_api_key()
+    if not api_key:
         return (
-            "Flight API error: AVIATIONSTACK_API_KEY is missing.\n"
-            "Please add this in your .env file:\n"
-            "AVIATIONSTACK_API_KEY=your_api_key_here"
+            "Flight API error: AVIATIONSTACK_API_KEY is missing. "
+            "Please add it to your environment variables or .env file."
         )
 
     dep_iata, arr_iata = parse_route(query)
 
     params = {
-        "access_key": API_KEY,
+        "access_key": api_key,
         "limit": min(limit, 100),
     }
 
@@ -490,9 +502,15 @@ def search_flights(query: str, limit: int = 10):
     try:
         response = requests.get(BASE_URL, params=params, timeout=30)
         data = response.json()
-    except requests.exceptions.RequestException as e:
-        return f"Flight API request failed: {e}"
+    except requests.exceptions.Timeout:
+        logger.error("AviationStack API request timed out.")
+        return "Flight API request timed out. Please try again later."
+    except requests.exceptions.RequestException as exc:
+        # Log exception type only to avoid exposing request URLs containing access_key.
+        logger.error("AviationStack API request failed (%s).", type(exc).__name__)
+        return "Flight API request failed. Live flight data is temporarily unavailable."
     except ValueError:
+        logger.error("AviationStack API returned invalid JSON.")
         return "Flight API returned invalid JSON."
 
     if "error" in data:
