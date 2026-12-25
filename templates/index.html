@@ -44,9 +44,15 @@
                     </p>
                 </div>
 
-                <div class="status-pill">
-                    <span class="status-dot"></span>
-                    Online
+                <div class="header-actions">
+                    <button id="newTripBtn" type="button" class="new-trip-btn" onclick="startNewTrip()">
+                        + New Trip
+                    </button>
+
+                    <div class="status-pill">
+                        <span class="status-dot"></span>
+                        Online
+                    </div>
                 </div>
             </div>
 
@@ -56,10 +62,19 @@
                     placeholder="Plan a complete 7 days Japan trip including flights, hotels and sightseeing under 2 lakhs..."
                 ></textarea>
 
-                <button id="sendBtn" onclick="sendMessage()">
+                <button id="sendBtn" type="button" onclick="sendMessage()">
                     <span id="btnText">Generate Plan</span>
                     <span id="btnLoader" class="loader hidden"></span>
                 </button>
+            </div>
+
+            <p class="followup-hint">
+                Ask a follow-up, or start a new trip to plan another journey.
+            </p>
+
+            <div id="restoreStatus" class="restore-status hidden" role="status" aria-live="polite">
+                <span class="mini-loader"></span>
+                <span>Restoring your previous travel plan...</span>
             </div>
 
             <div class="quick-prompts">
@@ -87,7 +102,12 @@
             <div class="result-header">
                 <div>
                     <h2>Your AI Travel Plan</h2>
-                    <p id="threadInfo">Thread ID: -</p>
+                    <div class="thread-meta">
+                        <p id="threadInfo">Thread ID: -</p>
+                        <button id="copyThreadBtn" type="button" class="copy-thread-btn" onclick="copyThreadId()">
+                            Copy ID
+                        </button>
+                    </div>
                 </div>
 
                 <div class="result-actions">

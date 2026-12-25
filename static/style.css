@@ -130,6 +130,37 @@ body {
     line-height: 1.5;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.new-trip-btn {
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.85);
+    color: #e2e8f0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s ease;
+}
+
+.new-trip-btn:hover {
+    background: rgba(59, 130, 246, 0.25);
+    border-color: rgba(96, 165, 250, 0.6);
+    color: #ffffff;
+}
+
+.new-trip-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 .status-pill {
     display: flex;
     align-items: center;
@@ -208,6 +239,36 @@ textarea::placeholder {
     transform: none;
 }
 
+.followup-hint {
+    margin-top: 12px;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.restore-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba(59, 130, 246, 0.14);
+    border: 1px solid rgba(96, 165, 250, 0.3);
+    color: #bfdbfe;
+    font-size: 0.9rem;
+}
+
+.mini-loader {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(191, 219, 254, 0.35);
+    border-top-color: #93c5fd;
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+}
+
 .quick-prompts {
     display: flex;
     flex-wrap: wrap;
@@ -233,6 +294,30 @@ textarea::placeholder {
 .result-section {
     margin-top: 26px;
     padding: 28px;
+}
+
+.thread-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.copy-thread-btn {
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: rgba(30, 41, 59, 0.8);
+    color: #cbd5e1;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.copy-thread-btn:hover {
+    background: rgba(59, 130, 246, 0.22);
+    color: #ffffff;
 }
 
 .result-actions {

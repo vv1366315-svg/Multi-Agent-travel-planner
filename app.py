@@ -11,6 +11,8 @@ from pydantic import BaseModel
 from backend import (
     ConfigurationError,
     DatabaseConnectionError,
+    InvalidThreadIdError,
+    get_thread_history,
     run_travel_agent,
 )
 
@@ -90,6 +92,16 @@ def travel_planner(request_data: TravelRequest):
             }
         )
 
+    except InvalidThreadIdError as exc:
+        logger.warning("Invalid thread_id in /api/travel: %s", exc)
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": str(exc),
+            },
+        )
+
     except ConfigurationError as exc:
         logger.error("Configuration error in /api/travel: %s", exc)
         return JSONResponse(
@@ -120,6 +132,73 @@ def travel_planner(request_data: TravelRequest):
                     "Failed to generate travel plan due to an internal or "
                     "external service error. Please try again later."
                 ),
+            },
+        )
+
+
+@app.get("/api/history/{thread_id}")
+def get_history(thread_id: str):
+    try:
+        history = get_thread_history(thread_id)
+        if history is None:
+            return JSONResponse(
+                status_code=404,
+                content={
+                    "success": False,
+                    "error": "No saved travel plan found for this thread ID.",
+                },
+            )
+
+        return JSONResponse(
+            content={
+                "success": True,
+                "thread_id": history["thread_id"],
+                "answer": history["answer"],
+                "user_query": history["user_query"],
+                "flight_results": history["flight_results"],
+                "hotel_results": history["hotel_results"],
+                "itinerary": history["itinerary"],
+                "messages": history["messages"],
+            }
+        )
+
+    except InvalidThreadIdError as exc:
+        logger.warning("Invalid thread_id in /api/history: %s", exc)
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": str(exc),
+            },
+        )
+
+    except ConfigurationError as exc:
+        logger.error("Configuration error in /api/history: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "error": str(exc),
+            },
+        )
+
+    except DatabaseConnectionError as exc:
+        logger.error("Database error in /api/history: %s", exc)
+        return JSONResponse(
+            status_code=503,
+            content={
+                "success": False,
+                "error": str(exc),
+            },
+        )
+
+    except Exception as exc:
+        logger.exception("Unhandled error in /api/history (%s).", type(exc).__name__)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "success": False,
+                "error": "Failed to retrieve saved travel history. Please try again later.",
             },
         )
 
